@@ -30,8 +30,15 @@ def load_youtube_transcript(url: str) -> str:
         raise YouTubeLoadError("Could not identify a YouTube video id from the URL.")
 
     try:
-        transcript = YouTubeTranscriptApi().fetch(video_id, languages=["en", "hi"])
-        return TextFormatter().format_transcript(transcript).strip()
+        transcript_list = YouTubeTranscriptApi().list(video_id)
+        try:
+            # Try to get manually created English/Hindi captions first
+            transcript = transcript_list.find_manually_created_transcript(["en", "en-IN", "hi"])
+        except Exception:
+            # Fallback to auto-generated captions (this fixes the MIT video issue!)
+            transcript = transcript_list.find_generated_transcript(["en", "en-IN", "hi"])
+        
+        return TextFormatter().format_transcript(transcript.fetch()).strip()
     except Exception as exc:
         raise YouTubeLoadError(f"Failed to fetch YouTube captions: {exc}") from exc
 
