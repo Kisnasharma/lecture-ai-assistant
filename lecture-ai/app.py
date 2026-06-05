@@ -337,6 +337,20 @@ def ingest_transcript(source_mode: str, uploaded_file, youtube_url: str, languag
         progress.progress(25, text="Transcribing with Whisper...")
         return transcriber().transcribe(media_path, language=language), str(media_path)
 
+    from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
+    parsed = urlparse(youtube_url)
+    
+    # Block raw playlist links that have no video ID
+    if parsed.path == "/playlist" or (parsed.path == "/watch" and not parse_qs(parsed.query).get("v")):
+        raise ValueError("Error: You pasted a channel playlist. Please paste a link to a single YouTube video.")
+        
+    # Automatically strip &list=... from valid video links so yt-dlp doesn't download the whole playlist
+    query = parse_qs(parsed.query)
+    if "list" in query:
+        del query["list"]
+        parsed = parsed._replace(query=urlencode(query, doseq=True))
+        youtube_url = urlunparse(parsed)
+
     progress.progress(15, text="Checking YouTube captions...")
     try:
         transcript = load_youtube_transcript(youtube_url)
