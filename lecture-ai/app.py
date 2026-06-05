@@ -276,7 +276,7 @@ def render_sidebar(repo: LectureRepository) -> None:
 
 def render_ingestion(repo: LectureRepository) -> None:
     st.subheader("Add a lecture")
-    source_mode = st.radio("Input type", ["Upload audio/video", "YouTube URL"], horizontal=True)
+    source_mode = st.radio("Input type", ["Upload audio/video", "Upload text transcript", "YouTube URL"], horizontal=True)
     language = st.selectbox("Lecture language", ["auto", "en", "hi"], format_func=language_label)
     title = st.text_input("Lecture title", placeholder="Machine Learning Week 3")
     subject = st.text_input("Subject", placeholder="e.g. Deep Learning, Math")
@@ -285,6 +285,8 @@ def render_ingestion(repo: LectureRepository) -> None:
     youtube_url = ""
     if source_mode == "Upload audio/video":
         uploaded_file = st.file_uploader("Upload MP3, WAV, or MP4", type=["mp3", "wav", "mp4", "m4a"])
+    elif source_mode == "Upload text transcript":
+        uploaded_file = st.file_uploader("Upload text transcript (.txt)", type=["txt"])
     else:
         youtube_url = st.text_input("YouTube lecture URL", placeholder="https://www.youtube.com/watch?v=...")
 
@@ -292,7 +294,7 @@ def render_ingestion(repo: LectureRepository) -> None:
 
     if not process:
         return
-    if source_mode == "Upload audio/video" and uploaded_file is None:
+    if source_mode in ["Upload audio/video", "Upload text transcript"] and uploaded_file is None:
         st.warning("Upload a lecture file first.")
         return
     if source_mode == "YouTube URL" and not youtube_url.strip():
@@ -331,6 +333,11 @@ def render_ingestion(repo: LectureRepository) -> None:
 
 
 def ingest_transcript(source_mode: str, uploaded_file, youtube_url: str, language: str | None, progress) -> tuple[str, str]:
+    if source_mode == "Upload text transcript":
+        progress.progress(15, text="Reading text transcript...")
+        transcript_text = uploaded_file.getvalue().decode("utf-8")
+        return transcript_text, "Text Upload"
+        
     if source_mode == "Upload audio/video":
         progress.progress(15, text="Saving upload...")
         media_path = save_uploaded_file(uploaded_file)
